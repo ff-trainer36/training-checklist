@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>消防職員 筋トレチェック表</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', sans-serif;
+    background: #f0f4f8;
+    color: #2d3748;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #c0392b, #96281b);
+    color: white;
+    padding: 14px 16px;
+    padding-top: calc(14px + env(safe-area-inset-top));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  .fire-icon { font-size: 1.6rem; flex-shrink: 0; }
+  header h1 { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+  header .subtitle { font-size: 0.7rem; opacity: 0.85; margin-top: 2px; }
+
+  /* ── Main layout ── */
+  .main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 16px 12px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  /* ── Month nav ── */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .nav-btn {
+    background: white;
+    border: 1px solid #cbd5e0;
+    border-radius: 10px;
+    width: 48px;
+    height: 48px;
+    font-size: 1.1rem;
+    color: #4a5568;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    touch-action: manipulation;
+  }
+  .nav-btn:active { background: #e2e8f0; }
+  .month-nav h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: center;
+    flex: 1;
+  }
+
+  /* ── Stats ── */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: white;
+    border-radius: 10px;
+    padding: 10px 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .stat-card .val { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+  .stat-card .lbl { font-size: 0.62rem; color: #718096; margin-top: 4px; line-height: 1.3; }
+  .stat-card.total .val { color: #c0392b; }
+  .stat-card.day1 .val  { color: #c53030; }
+  .stat-card.day2 .val  { color: #2b6cb0; }
+  .stat-card.day3 .val  { color: #276749; }
+
+  /* ── Calendar ── */
+  .calendar {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+    overflow: hidden;
+    margin-bottom: 16px;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .cal-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: #2d3748;
+    color: white;
+  }
+  .cal-header div {
+    text-align: center;
+    padding: 10px 2px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background: #e2e8f0;
+  }
+
+  /* ── Calendar cell ── */
+  .cal-cell {
+    background: white;
+    min-height: 72px;
+    padding: 5px 4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: background 0.1s;
+    touch-action: manipulation;
+  }
+  .cal-cell:active { background: #f0f4f8; }
+  .cal-cell.empty { cursor: default; background: #f7fafc; }
+  .cal-cell.today { background: #fff5f5; }
+
+  .date-num {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #4a5568;
+    line-height: 1;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .cal-cell.today .date-num {
+    background: #c0392b;
+    color: white;
+  }
+  .cal-cell.sunday .date-num  { color: #e53e3e; }
+  .cal-cell.saturday .date-num { color: #3182ce; }
+  .cal-cell.today.sunday .date-num,
+  .cal-cell.today.saturday .date-num { color: white; }
+
+  /* ── Training dot/badge in cell ── */
+  .cell-badge {
+    width: 100%;
+    max-width: 44px;
+    border-radius: 5px;
+    font-size: 0.55rem;
+    font-weight: 700;
+    padding: 2px 2px;
+    text-align: center;
+    border: none;
+    cursor: pointer;
+    line-height: 1.4;
+    touch-action: manipulation;
+  }
+  .cell-badge.d1 { background: #fed7d7; color: #c53030; }
+  .cell-badge.d2 { background: #bee3f8; color: #2b6cb0; }
+  .cell-badge.d3 { background: #c6f6d5; color: #276749; }
+  .cell-badge.rest { background: #e2e8f0; color: #a0aec0; }
+
+  .add-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px dashed #cbd5e0;
+    background: none;
+    color: #cbd5e0;
+    font-size: 0.9rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    padding: 0;
+  }
+
+  /* ── Rules banner ── */
+  .rules {
+    background: #fffbeb;
+    border: 1px solid #fbd38d;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.75rem;
+    color: #744210;
+    margin-bottom: 16px;
+    line-height: 1.7;
+  }
+  .rules strong { display: block; margin-bottom: 3px; font-size: 0.8rem; }
+
+  /* ── Reference accordion ── */
+  .ref-section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .ref-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+  .ref-card-toggle {
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: white;
+    touch-action: manipulation;
+    min-height: 48px;
+  }
+  .ref-card-toggle.d1 { background: #c53030; }
+  .ref-card-toggle.d2 { background: #2b6cb0; }
+  .ref-card-toggle.d3 { background: #276749; }
+  .ref-toggle-icon { font-size: 0.8rem; transition: transform 0.2s; }
+  .ref-card.open .ref-toggle-icon { transform: rotate(180deg); }
+
+  .ref-card-body { display: none; }
+  .ref-card.open .ref-card-body { display: block; }
+
+  .ref-card table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+  .ref-card th {
+    background: #f7fafc;
+    padding: 6px 10px;
+    text-align: left;
+    color: #718096;
+    font-weight: 600;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .ref-card td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #f0f4f8;
+    vertical-align: top;
+    line-height: 1.4;
+  }
+  .ref-card tr:last-child td { border-bottom: none; }
+  .sets-rep { color: #718096; white-space: nowrap; font-size: 0.72rem; }
+
+  /* ── Bottom sheet modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: white;
+    border-radius: 20px 20px 0 0;
+    padding: 0 0 calc(16px + env(safe-area-inset-bottom));
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 -4px 30px rgba(0,0,0,0.2);
+    animation: slideUp 0.22s cubic-bezier(0.32,0.72,0,1);
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: #cbd5e0;
+    border-radius: 2px;
+    margin: 12px auto 16px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px 12px;
+    border-bottom: 1px solid #f0f4f8;
+  }
+  .modal-date { font-weight: 700; font-size: 1rem; color: #2d3748; }
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #f0f4f8;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #718096;
+    touch-action: manipulation;
+    flex-shrink: 0;
+  }
+  .modal-close:active { background: #e2e8f0; }
+
+  .modal-subtitle { padding: 10px 20px 0; font-size: 0.8rem; color: #a0aec0; }
+  .modal-btns { display: flex; flex-direction: column; gap: 0; padding: 8px 12px 0; }
+  .modal-btn {
+    padding: 15px 16px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: left;
+    transition: opacity 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    touch-action: manipulation;
+    margin-bottom: 6px;
+    min-height: 52px;
+  }
+  .modal-btn:active { opacity: 0.75; }
+  .modal-btn .btn-icon { font-size: 1.1rem; }
+  .modal-btn .btn-sub { font-size: 0.72rem; font-weight: 400; opacity: 0.75; display: block; margin-top: 1px; }
+  .modal-btn.d1 { background: #fff5f5; color: #c53030; border: 1.5px solid #fed7d7; }
+  .modal-btn.d2 { background: #ebf8ff; color: #2b6cb0; border: 1.5px solid #bee3f8; }
+  .modal-btn.d3 { background: #f0fff4; color: #276749; border: 1.5px solid #c6f6d5; }
+  .modal-btn.rest { background: #f7fafc; color: #718096; border: 1.5px solid #e2e8f0; }
+  .modal-btn.clear { background: white; color: #e53e3e; border: 1.5px solid #fed7d7; }
+
+  .modal-divider { height: 1px; background: #f0f4f8; margin: 4px 12px 10px; }
+
+  /* ── Desktop tweaks ── */
+  @media (min-width: 600px) {
+    header h1 { font-size: 1.15rem; }
+    header .subtitle { font-size: 0.75rem; }
+    .main { padding: 20px 16px; }
+    .cal-cell { min-height: 90px; }
+    .date-num { font-size: 0.9rem; }
+    .cell-badge { font-size: 0.62rem; max-width: 100%; }
+    .modal-overlay { align-items: center; }
+    .modal {
+      border-radius: 16px;
+      width: min(400px, 92vw);
+      padding-bottom: 20px;
+    }
+    .ref-card.open .ref-card-body { display: block; }
+    .stats { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="fire-icon">🚒</div>
+  <div>
+    <h1>消防職員 筋力アップ チェック表</h1>
+    <div class="subtitle">週3日メニュー ｜ 36歳・隔日勤務 ｜ ダンベル / バーベル / 懸垂バー</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Month nav -->
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)" aria-label="前の月">◀</button>
+    <h2 id="monthTitle"></h2>
+    <button class="nav-btn" onclick="changeMonth(1)" aria-label="次の月">▶</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card total">
+      <div class="val" id="statTotal">0</div>
+      <div class="lbl">今月<br>達成</div>
+    </div>
+    <div class="stat-card day1">
+      <div class="val" id="statD1">0</div>
+      <div class="lbl">DAY1<br>胸・肩</div>
+    </div>
+    <div class="stat-card day2">
+      <div class="val" id="statD2">0</div>
+      <div class="lbl">DAY2<br>背中</div>
+    </div>
+    <div class="stat-card day3">
+      <div class="val" id="statD3">0</div>
+      <div class="lbl">DAY3<br>下半身</div>
+    </div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="calendar" id="calendarEl">
+    <div class="cal-header">
+      <div style="color:#fc8181">日</div>
+      <div>月</div><div>火</div><div>水</div><div>木</div><div>金</div>
+      <div style="color:#90cdf4">土</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <!-- Rules -->
+  <div class="rules">
+    <strong>⚡ 共通ルール</strong>
+    ウォームアップ：5〜10分（動的ストレッチ＋軽重量1セット）　／
+    インターバル：セット間 90秒〜2分　／
+    栄養補給：運動後30分以内にたんぱく質20〜40g　／
+    重量設定：最後の1〜2回が限界になる重量　／
+    ※出動後・疲労が強い日はトレーニングを軽減し睡眠・休養を優先
+  </div>
+
+  <!-- Reference accordion -->
+  <div class="ref-section">
+    <div class="ref-card" id="refCard1">
+      <button class="ref-card-toggle d1" onclick="toggleRef('refCard1')" aria-expanded="false">
+        <span>🔴 DAY 1（勤務日A）　胸・肩・三頭筋</span>
+        <span class="ref-toggle-icon">▼</span>
+      </button>
+      <div class="ref-card-body">
+        <table>
+          <tr><th>種目</th><th>セット×回数</th><th>ポイント</th></tr>
+          <tr><td>バーベルベンチプレス</td><td class="sets-rep">4×8〜10</td><td>背中アーチ・肩甲骨を寄せる</td></tr>
+          <tr><td>ダンベルフライ</td><td class="sets-rep">3×10〜12</td><td>胸の伸展を意識しゆっくり下ろす</td></tr>
+          <tr><td>ダンベルショルダープレス</td><td class="sets-rep">3×10</td><td>体幹を固め反動を使わない</td></tr>
+          <tr><td>サイドレイズ</td><td class="sets-rep">3×12〜15</td><td>上げたら一瞬止めゆっくり下ろす</td></tr>
+          <tr><td>ダンベルトライセプスプレス</td><td class="sets-rep">3×12</td><td>肘を固定し三頭筋だけで動かす</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="ref-card" id="refCard2">
+      <button class="ref-card-toggle d2" onclick="toggleRef('refCard2')" aria-expanded="false">
+        <span>🔵 DAY 2（勤務日B）　背中・二頭筋</span>
+        <span class="ref-toggle-icon">▼</span>
+      </button>
+      <div class="ref-card-body">
+        <table>
+          <tr><th>種目</th><th>セット×回数</th><th>ポイント</th></tr>
+          <tr><td>懸垂（チンアップ）</td><td class="sets-rep">4×最大</td><td>肩甲骨を下げてから引き始める</td></tr>
+          <tr><td>バーベルデッドリフト</td><td class="sets-rep">4×5〜6</td><td>背中を丸めずバーを体に沿わせる</td></tr>
+          <tr><td>ダンベルベントオーバーロウ</td><td class="sets-rep">3×10〜12</td><td>体を平行に保ち腰を安定させる</td></tr>
+          <tr><td>バーベルロウ</td><td class="sets-rep">3×8〜10</td><td>引くとき肩甲骨を寄せて収縮</td></tr>
+          <tr><td>ダンベルカール</td><td class="sets-rep">3×12</td><td>下ろすときもゆっくりコントロール</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="ref-card" id="refCard3">
+      <button class="ref-card-toggle d3" onclick="toggleRef('refCard3')" aria-expanded="false">
+        <span>🟢 DAY 3（勤務日C）　下半身・体幹</span>
+        <span class="ref-toggle-icon">▼</span>
+      </button>
+      <div class="ref-card-body">
+        <table>
+          <tr><th>種目</th><th>セット×回数</th><th>ポイント</th></tr>
+          <tr><td>バーベルスクワット</td><td class="sets-rep">4×8〜10</td><td>太ももが床と平行になるまで下げる</td></tr>
+          <tr><td>ダンベルランジ</td><td class="sets-rep">3×各10</td><td>体幹を垂直に保ち前傾しない</td></tr>
+          <tr><td>ルーマニアンデッドリフト</td><td class="sets-rep">3×10〜12</td><td>ハムストリングの伸張を感じる</td></tr>
+          <tr><td>プランク</td><td class="sets-rep">3×60秒</td><td>腰が落ちないよう腹圧を高める</td></tr>
+          <tr><td>バードドッグ</td><td class="sets-rep">3×各10</td><td>骨盤を水平に保ちゆっくり行う</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom sheet modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <div class="modal-date" id="modalDate"></div>
+      <button class="modal-close" onclick="hideModal()" aria-label="閉じる">✕</button>
+    </div>
+    <div class="modal-subtitle">記録するトレーニングを選んでください</div>
+    <div class="modal-btns">
+      <button class="modal-btn d1" onclick="setDay(1)">
+        <span class="btn-icon">🔴</span>
+        <span>DAY 1　胸・肩・三頭筋<span class="btn-sub">バーベルベンチプレス・フライ・ショルダープレス 他</span></span>
+      </button>
+      <button class="modal-btn d2" onclick="setDay(2)">
+        <span class="btn-icon">🔵</span>
+        <span>DAY 2　背中・二頭筋<span class="btn-sub">懸垂・デッドリフト・ベントオーバーロウ 他</span></span>
+      </button>
+      <button class="modal-btn d3" onclick="setDay(3)">
+        <span class="btn-icon">🟢</span>
+        <span>DAY 3　下半身・体幹<span class="btn-sub">スクワット・ランジ・プランク・バードドッグ 他</span></span>
+      </button>
+      <button class="modal-btn rest" onclick="setDay('rest')">
+        <span class="btn-icon">💤</span>
+        <span>休養日<span class="btn-sub">疲労・出動後はしっかり休む</span></span>
+      </button>
+      <div class="modal-divider"></div>
+      <button class="modal-btn clear" id="clearBtn" onclick="setDay(null)" style="display:none">
+        <span class="btn-icon">🗑</span>
+        <span>この日の記録を削除</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'firefighter_training_v1';
+let currentYear, currentMonth, selectedDateKey;
+
+// ── Storage helpers ──
+function skKey(y, m) { return `${STORAGE_KEY}_${y}_${m}`; }
+function loadData(y, m) {
+  try { return JSON.parse(localStorage.getItem(skKey(y, m)) || '{}'); }
+  catch { return {}; }
+}
+function saveData(y, m, data) {
+  localStorage.setItem(skKey(y, m), JSON.stringify(data));
+}
+
+// ── Accordion ──
+function toggleRef(id) {
+  const card = document.getElementById(id);
+  const btn = card.querySelector('.ref-card-toggle');
+  const open = card.classList.toggle('open');
+  btn.setAttribute('aria-expanded', open);
+}
+
+// ── Month navigation ──
+function init() {
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+  render();
+  initSwipe();
+}
+
+function changeMonth(delta) {
+  currentMonth += delta;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0)  { currentMonth = 11; currentYear--; }
+  render();
+}
+
+// ── Swipe to change month ──
+function initSwipe() {
+  const cal = document.getElementById('calendarEl');
+  let startX = null;
+  cal.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+  cal.addEventListener('touchend', e => {
+    if (startX === null) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 50) changeMonth(dx < 0 ? 1 : -1);
+    startX = null;
+  }, { passive: true });
+}
+
+// ── Render ──
+function render() {
+  const data = loadData(currentYear, currentMonth);
+  const now = new Date();
+  const isCurMonth = now.getFullYear() === currentYear && now.getMonth() === currentMonth;
+  const todayD = now.getDate();
+
+  document.getElementById('monthTitle').textContent = `${currentYear}年 ${currentMonth + 1}月`;
+
+  let d1 = 0, d2 = 0, d3 = 0;
+  for (const v of Object.values(data)) {
+    if (v === 1) d1++; else if (v === 2) d2++; else if (v === 3) d3++;
+  }
+  document.getElementById('statTotal').textContent = d1 + d2 + d3;
+  document.getElementById('statD1').textContent = d1;
+  document.getElementById('statD2').textContent = d2;
+  document.getElementById('statD3').textContent = d3;
+
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < firstDay; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell empty';
+    grid.appendChild(cell);
+  }
+
+  const labels = ['', 'DAY1\n胸・肩', 'DAY2\n背中', 'DAY3\n下半身'];
+  const restLabel = '休養';
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dow = (firstDay + d - 1) % 7;
+    let cls = 'cal-cell';
+    if (dow === 0) cls += ' sunday';
+    if (dow === 6) cls += ' saturday';
+    if (isCurMonth && d === todayD) cls += ' today';
+    const cell = document.createElement('div');
+    cell.className = cls;
+    cell.setAttribute('role', 'button');
+    cell.setAttribute('aria-label', `${currentMonth+1}月${d}日`);
+
+    const num = document.createElement('div');
+    num.className = 'date-num';
+    num.textContent = d;
+    cell.appendChild(num);
+
+    const val = data[d];
+    if (val !== undefined && val !== null) {
+      const badge = document.createElement('div');
+      if (val === 'rest') {
+        badge.className = 'cell-badge rest';
+        badge.textContent = restLabel;
+      } else {
+        badge.className = `cell-badge d${val}`;
+        badge.textContent = labels[val];
+        badge.style.whiteSpace = 'pre-line';
+      }
+      badge.addEventListener('click', e => { e.stopPropagation(); openModal(d); });
+      cell.appendChild(badge);
+    } else {
+      const dot = document.createElement('button');
+      dot.className = 'add-dot';
+      dot.innerHTML = '+';
+      dot.setAttribute('aria-label', '記録する');
+      dot.addEventListener('click', e => { e.stopPropagation(); openModal(d); });
+      cell.appendChild(dot);
+    }
+
+    cell.addEventListener('click', () => openModal(d));
+    grid.appendChild(cell);
+  }
+}
+
+// ── Modal ──
+function openModal(day) {
+  selectedDateKey = day;
+  const data = loadData(currentYear, currentMonth);
+  const val = data[day];
+  const wdays = ['日','月','火','水','木','金','土'];
+  const dow = new Date(currentYear, currentMonth, day).getDay();
+  document.getElementById('modalDate').textContent =
+    `${currentYear}年 ${currentMonth+1}月${day}日（${wdays[dow]}）`;
+  document.getElementById('clearBtn').style.display =
+    (val !== undefined && val !== null) ? 'flex' : 'none';
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function hideModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  selectedDateKey = null;
+}
+
+function overlayClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) hideModal();
+}
+
+function setDay(type) {
+  if (selectedDateKey === null) return;
+  const data = loadData(currentYear, currentMonth);
+  if (type === null) delete data[selectedDateKey];
+  else data[selectedDateKey] = type;
+  saveData(currentYear, currentMonth, data);
+  hideModal();
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
